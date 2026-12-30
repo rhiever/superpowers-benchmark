@@ -1,123 +1,114 @@
-import csv, matplotlib.pyplot as plt
+import csv
 from pathlib import Path
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 
-
-class Chart:
-    @staticmethod
-    def figure(dest, height):
-        fig, ax = plt.subplots(figsize=(8, height))
-        fig.subplots_adjust(left=0.04, right=0.96, bottom=0.17, top=0.8)
-        return fig, ax
-
-    @staticmethod
-    def titles(fig, title, subtitle, note, source):
-        for y, s in [(0.93, title), (0.86, subtitle), (0.09, note), (0.04, source)]:
-            fig.text(0.04, y, s, fontsize=13 if y > 0.9 else 9)
-
-    @staticmethod
-    def save(fig, name):
-        fig.savefig(name, dpi=200)
-
-
-ev = Chart
+plt.rcParams["font.family"] = ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"]
 rows = list(csv.DictReader(open(Path(__file__).with_name("results.csv"))))
-for j, (name, title, metric, ticks) in enumerate(
-    [
-        (
-            "solve",
-            "Superpowers showed no clear overall gain in solve rate",
-            "Solve pts",
-            [-15, -10, -5, 0, 5, 10],
-        ),
-        (
-            "time",
-            "Codex took 92% longer on average with Superpowers",
-            "Time %",
-            [0, 100, 200, 300],
-        ),
-        (
-            "cost",
-            "Superpowers raised estimated token costs by 87%",
-            "Cost %",
-            [0, 100, 200, 300, 400],
-        ),
-    ]
+ink = "#222D38"
+blue = "#145C87"
+orange = "#925E45"
+for j, (name, metric) in enumerate(
+    [("solve", "Solve pts"), ("time", "Time %"), ("cost", "Cost %")]
 ):
-    fig, ax = ev.figure("blog", height=4.85)
-    ax.set_xlim(0, 100)
-    ax.set_ylim(-1.05, 5.35)
-    ax.axis("off")
+    fig = plt.figure(figsize=(10.8, 13.5))
 
-    def pos(x):
-        a, b = [(-18, 11), (-12, 350), (-10, 480)][j]
-        return 47 + 39 * (x - a) / (b - a)
-
-    def label(x, y, s, align="center", bold=False, c="#263946", size=11):
-        ax.text(
+    def label(x, y, s, n=24, color=ink, b=False, align="left"):
+        fig.text(
             x,
             y,
             s,
+            parse_math=False,
+            size=n,
+            color=color,
             ha=align,
             va="center",
-            color=c,
-            fontsize=size,
-            weight="bold" if bold else "normal",
+            weight="bold" if b else "normal",
         )
 
-    for x, t in zip(
-        [1, 18, 34, 66, 99],
-        [
-            "Model",
-            "Plain",
-            "Superpowers",
-            "Difference (percentage points)" if j == 0 else "Relative change",
-            "Change" if not j else "",
-        ],
-    ):
-        label(
-            x,
-            4.88,
-            t,
-            "left" if x == 1 else "right" if x == 99 else "center",
-            True,
-            size=10,
-        )
-    for tick in ticks:
-        x = pos(tick)
-        ax.plot(
-            [x, x],
-            [-0.36, 4.39],
-            lw=1,
-            color="#798891" if not tick else "#e5eaed",
-            zorder=0,
-        )
-        label(x, -0.76, str(tick) + ("%" if j else ""), size=9)
-    for k, m in enumerate(["Luna", "Terra", "Sol", "Astra", "All"]):
+    title = [
+        "Superpowers shows no clear\ngain in solve rate",
+        "Codex takes 92% longer\nwith Superpowers",
+        "Superpowers raises estimated\ntoken costs by 87%",
+    ][j]
+    subtitle = [
+        "Average solve rate across 42 coding issues",
+        "Average minutes per attempt on 42 issues",
+        "Average cost per attempt, including subagents",
+    ][j]
+    fig.text(
+        0.07,
+        0.96,
+        title,
+        va="top",
+        size=35.7696,
+        weight="bold",
+        color="#333333",
+        linespacing=1.15,
+    )
+    fig.text(0.07, 0.84830912, subtitle, va="top", size=23.328, color="#767676")
+    fig.text(
+        0.07,
+        0.024,
+        "Author: Dr. Randal S. Olson",
+        va="bottom",
+        size=17.1072,
+        color="#767676",
+    )
+    fig.text(
+        0.07,
+        0.0537396,
+        "Source: https://www.randalolson.com/2026/12/12/superpowers-plugin-coding-agent/",
+        va="bottom",
+        size=17.1072,
+        color="#767676",
+    )
+    for k, m in enumerate(["All", "Luna", "Terra", "Sol", "Astra"]):
         r = next(
             r
             for r in rows
             if r["arm"] == "adapted" and r["model"] == m and r["metric"] == metric
         )
         a, b, v, lo, hi = [float(r[t]) for t in ["plain", "mean", "change", "lo", "hi"]]
-        y = 4 - k
-        if k == 4:
-            ax.axhspan(-0.42, 0.44, color="#e8f2f6", zorder=-2)
-        label(1, y, m, "left", k == 4)
-        for x, num in [(18, a), (34, b)]:
-            label(x, y, [f"{num:.1%}", f"{num:.1f} min", f"${num:.2f}"][j], bold=k == 4)
-        c = "#005a80" if k == 4 else "#ac481d"
-        ax.plot([pos(lo), pos(hi)], [y, y], color=c, lw=2.4)
-        ax.scatter(pos(v), y, s=58, color=c, zorder=3)
-        label(99, y, f"{v:+.1f}" if j == 0 else f"{v:+.0f}%", "right", True, c)
-    ev.titles(
-        fig,
-        title,
-        [
-            "Average solve rate across 42 issues. A solve required passing every check.",
-            "Average minutes per attempt, including time spent waiting for reviewers",
-            "Average estimated cost per attempt in US dollars, including subagents",
-        ][j],
-        note="Lines show paired 95% confidence intervals. 0 means no change from plain Codex.",
-        source=f"Source: Codex benchmark with adapted Superpowers, 42 issues, {793 if j == 2 else 800} matched sets",
-    )
-    ev.save(fig, "paired-" + name + ".png")
+        y = 0.765 - k * 0.134
+        label(0.07, y, "All models" if not k else m, 26, ink, True)
+        change = lambda n: f"{n:+.1f}" if not j else f"{n:+.0f}%"
+        label(
+            0.93,
+            y,
+            f"{change(v)}"
+            + (" pts" if j == 0 else "")
+            + f"  ({change(lo)} to {change(hi)})",
+            21,
+            ink,
+            False,
+            "right",
+        )
+        for h, (txt, z, c) in enumerate(
+            [("Plain Codex", a, orange), ("+ Superpowers", b, blue)]
+        ):
+            yy = y - 0.044 - h * 0.038
+            label(0.07, yy, txt, 24)
+            w = 0.42 * z / [0.66, 22, 6.5][j]
+            fig.add_artist(
+                Rectangle(
+                    (0.35, yy - 0.0135),
+                    w,
+                    0.027,
+                    color=c,
+                    lw=0,
+                    transform=fig.transFigure,
+                )
+            )
+            label(
+                0.35 + w + 0.014,
+                yy,
+                [f"{z:.1%}", f"{z:.1f}", f"{100 * z:.2f}¢" if z < 0.2 else f"${z:.2f}"][
+                    j
+                ],
+                24,
+                ink,
+                True,
+            )
+    label(0.07, 0.094, "Parentheses show paired 95% confidence intervals.", 20)
+    fig.savefig("paired-" + name + ".png", dpi=100)
