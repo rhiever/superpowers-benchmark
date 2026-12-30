@@ -1,5 +1,7 @@
 # Superpowers benchmark
 
+[Latest paired study](paired/README.md) includes 800 matched pairs across 4 models, confidence intervals, chart code, and the delegation experiment. The original 432 runs remain available below.
+
 This benchmark compares plain Codex with Codex explicitly prompted to follow Superpowers v7.0.2 after requirements are settled. The Superpowers workflow keeps a written design, inline execution, and required test-first development. The archive covers 42 coding tasks from Longtail-SWE and SWE-bench-Live, with 432 scored runs across GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6 Luna.
 
 ## Inspect the results
